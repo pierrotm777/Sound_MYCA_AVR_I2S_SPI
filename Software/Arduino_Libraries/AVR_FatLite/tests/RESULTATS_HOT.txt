@@ -1,0 +1,6 @@
+HOT C++ PASS mode=0 frames=125301 aux=0 split=1
+HOT C++ PASS mode=1 frames=12000 aux=1 split=1
+HOT C++ PASS mode=2 frames=133973 aux=5 split=1
+HOT C++ PASS mode=0 frames=125301 aux=0 split=0
+HOT C++ PASS mode=1 frames=12000 aux=1 split=0
+HOT C++ PASS mode=2 frames=133973 aux=5 split=0

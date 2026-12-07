@@ -1,0 +1,32 @@
+DIESEL 0 ENGINE PASS trial 1: 96191 frames, 60181 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 96191 frames, 60181 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK 
+DIESEL7 0 ENGINE PASS trial 1: 21537 frames, 13208 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 21537 frames, 13208 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK 
+DSL-120 0 ENGINE PASS trial 1: 85389 frames, 53731 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 85389 frames, 53731 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK 
+DSL-180 0 ENGINE PASS trial 1: 55161 frames, 35730 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 55161 frames, 35730 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK 
+DSL-BIG 0 ENGINE PASS trial 1: 75831 frames, 48792 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 75831 frames, 48792 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK 
+DSL-LTL 0 ENGINE PASS trial 1: 17754 frames, 11268 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 17754 frames, 11268 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK 
+DSL-OLD 0 ENGINE PASS trial 1: 59924 frames, 36053 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 59924 frames, 36053 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK 
+DSL-TUG 0 ENGINE PASS trial 1: 102092 frames, 64309 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 102092 frames, 64309 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK 
+DSL-TURB 0 ENGINE PASS trial 1: 43665 frames, 29324 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 43665 frames, 29324 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK 
+DSL-V12 0 ENGINE PASS trial 1: 26999 frames, 18275 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 26999 frames, 18275 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK 
+MOTOR 0 ENGINE PASS trial 1: 47564 frames, 31326 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 47564 frames, 31326 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK 
+PT-BOAT 0 ENGINE PASS trial 1: 27921 frames, 16666 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 27921 frames, 16666 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK 
+RIVA 0 ENGINE PASS trial 1: 64098 frames, 41874 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 64098 frames, 41874 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK 
+SCAN-250 0 ENGINE PASS trial 1: 34606 frames, 22063 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 34606 frames, 22063 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK 
+SCAN-V12 0 ENGINE PASS trial 1: 44070 frames, 30403 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 44070 frames, 30403 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK 
+VAPEUR 0 ENGINE PASS trial 1: 125300 frames, 72371 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 125300 frames, 72371 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK 

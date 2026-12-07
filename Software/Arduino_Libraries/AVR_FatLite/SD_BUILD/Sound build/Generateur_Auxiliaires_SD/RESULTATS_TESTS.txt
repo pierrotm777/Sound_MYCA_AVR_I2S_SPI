@@ -1,0 +1,19 @@
+PASS : 2 samples, 1084 bytes
+PASS : 2040 samples, 1084 bytes
+PASS : 2041 samples, 1084 bytes
+PASS : 2042 samples, 2108 bytes
+PASS : 16000 samples, 8252 bytes
+PASS : 65312 samples, 32828 bytes
+PASS : 65535 samples, 33852 bytes
+PASS : vitesse 100 %, 8000 samples, fréquence 2500.0 Hz, PCM de préécoute identique
+PASS : vitesse 90 %, 8889 samples, fréquence 2250.0 Hz, PCM de préécoute identique
+PASS : vitesse 80 %, 10000 samples, fréquence 2000.0 Hz, PCM de préécoute identique
+PASS : vitesse 50 %, 16000 samples, fréquence 1250.0 Hz, PCM de préécoute identique
+PASS : vitesses invalides, limite après ralentissement, découpage avant ralentissement
+PASS : resampling, trim, gain, clipping, duration limit, selective export
+
+Tests comparatifs sur les quatre sources USERSOUND.zip :
+PASS : les quatre conversions à 100 % sont identiques octet pour octet à V2.0.
+PASS : mouette et dauphin à 80 % identiques octet pour octet à B_RALENTI_80 (AUXILIAR_TEST_AIGUS.zip).
+PASS : GUI Tk sous Xvfb, huit vitesses indépendantes, défaut/reset 100 %, analyse, préécoute PCM simulée et suppression du fichier temporaire à l'arrêt.
+Limites : lecture audio Windows réelle et montage AVR non testés ici. Format de sortie inchangé.

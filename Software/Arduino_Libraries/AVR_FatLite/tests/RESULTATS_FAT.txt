@@ -1,0 +1,24 @@
+Testing FAT16, MBR=False
+IMA metadata: motor 8192 bytes, 16000 samples; aux 6144 bytes, 12000 samples
+FAT16 PASS: nested directories, fragmented two-file read byte-for-byte, seek, EOF, PCM8/16, IMA, missing/bad inputs
+STREAM PASS: 100000 frames, 77028 bytes checked, min fill=159, sectors=154, loop trimming OK
+ENGINE PASS trial 1: 125300 frames, 72371 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 125300 frames, 72371 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+Testing FAT16, MBR=True
+IMA metadata: motor 8192 bytes, 16000 samples; aux 6144 bytes, 12000 samples
+FAT16 PASS: nested directories, fragmented two-file read byte-for-byte, seek, EOF, PCM8/16, IMA, missing/bad inputs
+STREAM PASS: 100000 frames, 77028 bytes checked, min fill=159, sectors=154, loop trimming OK
+ENGINE PASS trial 1: 125300 frames, 72371 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 125300 frames, 72371 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+Testing FAT32, MBR=False
+IMA metadata: motor 8192 bytes, 16000 samples; aux 6144 bytes, 12000 samples
+FAT32 PASS: nested directories, fragmented two-file read byte-for-byte, seek, EOF, PCM8/16, IMA, missing/bad inputs
+STREAM PASS: 100000 frames, 77028 bytes checked, min fill=159, sectors=154, loop trimming OK
+ENGINE PASS trial 1: 125300 frames, 72371 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 125300 frames, 72371 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+Testing FAT32, MBR=True
+IMA metadata: motor 8192 bytes, 16000 samples; aux 6144 bytes, 12000 samples
+FAT32 PASS: nested directories, fragmented two-file read byte-for-byte, seek, EOF, PCM8/16, IMA, missing/bad inputs
+STREAM PASS: 100000 frames, 77028 bytes checked, min fill=159, sectors=154, loop trimming OK
+ENGINE PASS trial 1: 125300 frames, 72371 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 125300 frames, 72371 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK

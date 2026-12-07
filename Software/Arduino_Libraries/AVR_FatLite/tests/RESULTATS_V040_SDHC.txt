@@ -1,0 +1,1 @@
+SDHC PASS: CMD8, ACMD41 HCS, OCR CCS, block addressing CMD17, rejection of SDSC v1/v2 and invalid echo; no CMD16.
