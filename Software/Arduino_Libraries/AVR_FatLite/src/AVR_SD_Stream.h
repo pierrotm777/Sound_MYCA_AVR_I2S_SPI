@@ -20,7 +20,13 @@ public:
   void pump(); // bounded work: at most two SPI byte transfers, no FAT, no millis
   inline uint8_t available() const { return uint8_t(head_-tail_); }
   inline uint8_t pop() { return ring_[tail_++]; }
-  inline uint16_t samples(Clip clip=IDL) const { return clips_[clip].samples; }
+  inline uint16_t blocks(Clip clip=IDL) const { return clips_[clip==AUX?STP:clip].blocks; }
+  inline uint16_t lastBlockSamples(Clip clip=IDL) const { return clips_[clip==AUX?STP:clip].lastSamples; }
+  // Metadata accessor only; no 32-bit sample arithmetic in the audio path.
+  inline uint32_t samples(Clip clip=IDL) const {
+    const uint16_t n=blocks(clip);
+    return n ? (uint32_t(n)-1)*2041UL+lastBlockSamples(clip) : 0;
+  }
   inline uint16_t samplesPerBlock(Clip =IDL) const { return 2041; }
   inline Error error() const { return error_; }
   inline void underrun() { error_=EMPTY; }
@@ -32,7 +38,7 @@ public:
 #endif
 private:
   enum State : uint8_t { SELECT, COMMAND, R1, WAIT_TOKEN, DATA, CRC1, CRC2, RELEASE, NEXT, DONE };
-  struct ClipInfo { uint32_t firstLba; uint16_t sectorCount, samples, firstOffset, lastLimit; };
+  struct ClipInfo { uint32_t firstLba; uint16_t sectorCount, blocks, lastSamples, firstOffset, lastLimit; };
   ClipInfo clips_[3] = {};
   uint32_t lba_=0;
   uint16_t remaining_=0;

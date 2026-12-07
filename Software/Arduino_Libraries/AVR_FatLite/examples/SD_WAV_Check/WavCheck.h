@@ -26,6 +26,7 @@ public:
       Reason r=explain(f,detail);
       return r==PASS ? DATA_ERROR : r;
     }
+    if(!strncmp(path,"/ENGINES/",9) && w.samples>AVR_FatLite::MAX_MOTOR_SAMPLES) { detail=w.samples; return TOO_LONG; }
     uint32_t first;
     if(!fat.contiguous(f,first)) { detail=fat.error(); return fat.error()==AVR_FatLite::FRAGMENTED?FRAGMENTED:FAT_ERROR; }
     // Read every data byte and check the IMA block index, without decoding/playing.
@@ -138,11 +139,11 @@ private:
         if(size<4) return FACT_ERROR;
         if(fat.read(f,b,4)!=4) return READ_ERROR;
         samples=le32(b); if(!samples) return FACT_ERROR;
-        if(samples>65535) {detail=samples;return TOO_LONG;}
+        if(samples>AVR_FatLite::MAX_AUX_SAMPLES) {detail=samples;return TOO_LONG;}
       } else if(!memcmp(b,"data",4)) {
         if(!fmt) return CHUNK_ERROR;
         if(!samples) return FACT_ERROR;
-        if(size>33792UL) {detail=size;return TOO_LONG;}
+        if(size>AVR_FatLite::MAX_ADPCM_BYTES) {detail=size;return TOO_LONG;}
         if(!size||(size&1023)) {detail=size;return DATA_ERROR;}
         uint32_t lower=((size>>10)-1)*2041UL;
         if(samples<=lower||samples-lower>2041) return DATA_ERROR;

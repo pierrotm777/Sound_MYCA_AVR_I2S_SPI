@@ -21,7 +21,7 @@ void result(const char *path,WavCheck::Reason r,uint32_t detail) {
     case WavCheck::BITS_ERROR: Serial.print(F("ERR bits (need 4)=")); break;
     case WavCheck::BLOCK_ERROR: Serial.print(F("ERR ADPCM block (need 1024/2041): ")); break;
     case WavCheck::FACT_ERROR: Serial.println(F("ERR missing/invalid fact")); return;
-    case WavCheck::TOO_LONG: Serial.println(F("ERR too long (max 65535 samples / 8.19 s)")); return;
+    case WavCheck::TOO_LONG: Serial.print(F("ERR too long; max samples=")); Serial.println(!strncmp(path,"/ENGINES/",9)?AVR_FatLite::MAX_MOTOR_SAMPLES:AVR_FatLite::MAX_AUX_SAMPLES); return;
     case WavCheck::DATA_ERROR: Serial.println(F("ERR invalid ADPCM data length/fact")); return;
     case WavCheck::FRAGMENTED: Serial.println(F("ERR fragmented file")); return;
     case WavCheck::FAT_ERROR: Serial.print(F("ERR FAT chain=")); break;

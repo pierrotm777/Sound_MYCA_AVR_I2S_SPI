@@ -1,0 +1,9 @@
+PASS motor=0 RCUL=0 debug=0
+PASS motor=0 RCUL=0 debug=1
+PASS motor=0 RCUL=1 debug=0
+PASS motor=0 RCUL=1 debug=1
+PASS motor=1 RCUL=0 debug=0
+PASS motor=1 RCUL=0 debug=1
+PASS motor=1 RCUL=1 debug=0
+PASS motor=1 RCUL=1 debug=1
+Full actual sketch tabs built by host g++ against mock hardware, not AVR compilation. All 8 configurations passed. Normal mode tested for motor preemption and IDL resume. AUX-only tested with missing ENGINES, invalid AUX then retry, second rising edge stop, master volume OFF. D4 attachment checked for RCUL disabled. No physical timing or size measurements.

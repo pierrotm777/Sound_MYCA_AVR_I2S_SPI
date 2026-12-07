@@ -6,8 +6,9 @@ from pathlib import Path
 import subprocess, tempfile
 root=Path(__file__).resolve().parents[2]
 sketch=(root/'AVR_I2S_SPI/examples/Sound_MYCA_AVR_I2S_SPI/Sound_MYCA_AVR_I2S_SPI.ino').read_text()
-fn=sketch.split('static void rculTick() {',1)[1].split('\n#if ENABLE_RC_VOLUME',1)[0]
+fn=sketch.split('static void rculTick() {',1)[1].split('\n#else\nstatic inline void rculTick()',1)[0]
 code=r'''
+#define ENABLE_RCUL_DEBUG 1
 #include <stdint.h>
 #include <cassert>
 #include <cstdio>

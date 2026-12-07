@@ -9,24 +9,20 @@
 #include "AuxNames.h"
 
 #define PROJECT_NAME "Sound_MYCA_AVR_I2S_SPI"
-#define PROJECT_VERSION "0.4.0a-CLEAN"
-
+#define PROJECT_VERSION "0.4.2-16BITS-EXP"
 // Compile-time options (0 = disabled, 1 = enabled).
 // Keep callback slot cadence unchanged in all configurations.
 #ifndef ENABLE_MOTOR
 #define ENABLE_MOTOR 1 // 0: auxiliary only; no ENGINES folder required
 #endif
-
 #ifndef ENABLE_RCUL
 #define ENABLE_RCUL 1 // 0: no RCUL reception on D4
 #endif
-
 #ifndef ENABLE_RCUL_DEBUG
 #define ENABLE_RCUL_DEBUG 0 // 1: detailed preemption counters in console d
 #endif
-
 #define SD_CS 9
-#define MOTOR_DEFAULT "MOTOR"
+#define MOTOR_DEFAULT "VAPEUR"
 static AVR_SD_SPI card(SD_CS,8000000UL);
 static AVR_FatLite fat(AVR_SD_SPI::readCallback,&card);
 static AVR_SD_Stream stream;

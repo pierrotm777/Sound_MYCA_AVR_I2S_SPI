@@ -3,9 +3,14 @@
 // Optional timing marker on D7 (ATmega32U4): RC callback / ADPCM work.
 // Disabled for normal operation. Two-cycle placeholders preserve I2S timing.
 #define AVR_I2S_SPI_TIMING_DEBUG 0
-#define AVR_I2S_SPI_VERSION "0.4.0"
+#define AVR_I2S_SPI_VERSION "0.4.2"
 class AVR_SD_Stream;
-// Experimental rounded motor gain, still 8-bit I2S. Set to 0 for A/B tests.
+// Experimental 16 useful PCM bits in 32-bit I2S slots. Set to 0 to
+// restore the V0.4.1 serializer, clock and 8-bit gain for A/B tests.
+#ifndef AVR_I2S_SPI_PCM16
+#define AVR_I2S_SPI_PCM16 1
+#endif
+// Legacy 8-bit rounded gain (only used when PCM16 is disabled).
 #define AVR_I2S_SPI_MOTOR_PRECISE_GAIN 1
 // Optimized ADPCM decoder (preserve the validated lookup).
 #define AVR_I2S_SPI_MIX_FAST_DECODE 1

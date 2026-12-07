@@ -210,7 +210,7 @@ bool AVR_FatLite::wavIma8k(File &f, Wav &w) {
   uint32_t end=le32(b+4);
   if(end<4 || end>f.size-8) return fail(WAV_FORMAT);
   end+=8;
-  uint16_t samples=0;
+  uint32_t samples=0;
   bool fmt=false;
   while(f.pos<=end && end-f.pos>=8) {
     if(read(f,b,8)!=8) return fail(WAV_FORMAT);
@@ -222,15 +222,15 @@ bool AVR_FatLite::wavIma8k(File &f, Wav &w) {
          le16(b+16)<2 || le16(b+18)!=2041) return fail(WAV_FORMAT);
       fmt=true;
     } else if(tag(b,"fact")) {
-      if(size<4 || read(f,b,4)!=4 || le16(b+2) || !le16(b)) return fail(WAV_FORMAT);
-      samples=le16(b);
+      if(size<4 || read(f,b,4)!=4) return fail(WAV_FORMAT);
+      samples=le32(b);
+      if(!samples || samples>MAX_AUX_SAMPLES) return fail(WAV_FORMAT);
     } else if(tag(b,"data")) {
       // All converted assets have complete blocks and a nonzero fact count.
-      // 65535 samples need at most 33 blocks. Reject excess data and truncated clips.
-      if(!fmt || !samples || !size || size>33792UL || (size&1023)) return fail(WAV_FORMAT);
-      uint8_t blocks=uint8_t(size>>10);
-      const uint16_t lower=uint16_t(blocks-1)*2041U; // <= 65312
-      if(samples<=lower || uint16_t(samples-lower)>2041U) return fail(WAV_FORMAT);
+      // Up to five minutes; validate the useful samples in the final block.
+      if(!fmt || !samples || !size || size>MAX_ADPCM_BYTES || (size&1023)) return fail(WAV_FORMAT);
+      const uint32_t lower=((size>>10)-1)*2041UL;
+      if(samples<=lower || samples-lower>2041UL) return fail(WAV_FORMAT);
       w.rate=8000; w.dataOffset=off; w.dataBytes=size; w.samples=samples;
       w.format=17; w.channels=1; w.bits=4; w.blockAlign=1024; w.samplesPerBlock=2041;
       return true;

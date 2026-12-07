@@ -14,6 +14,9 @@ public:
   };
   struct Entry { char name[13]; uint32_t first, size; uint8_t attr; };
   typedef void (*Visitor)(const Entry &);
+  static constexpr uint32_t MAX_MOTOR_SAMPLES = 65535UL;
+  static constexpr uint32_t MAX_AUX_SAMPLES = 2400000UL;
+  static constexpr uint32_t MAX_ADPCM_BYTES = ((MAX_AUX_SAMPLES+2040UL)/2041UL)*1024UL;
   struct Wav {
     uint32_t rate, dataOffset, dataBytes, samples;
     uint16_t format, channels, bits, blockAlign, samplesPerBlock;

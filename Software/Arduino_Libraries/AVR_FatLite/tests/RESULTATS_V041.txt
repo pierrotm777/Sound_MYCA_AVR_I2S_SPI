@@ -1,0 +1,193 @@
+V0.4.1 host tests; AVR compilation and hardware timing not tested.
+
+
+=== long ===
+FAT32 MBR=False sectors/cluster=1
+LONG AUX PASS 1 samples, 1 output steps, 1 blocks, 1 final samples
+LONG AUX PASS 2041 samples, 1995 output steps, 1 blocks, 2041 final samples
+LONG AUX PASS 65535 samples, 64035 output steps, 33 blocks, 223 final samples
+LONG AUX PASS 65536 samples, 64036 output steps, 33 blocks, 224 final samples
+LONG AUX PASS 2400000 samples, 2345039 output steps, 1176 blocks, 1825 final samples
+PASS: long playback cancellation, IDL resume, duration limits and fragmentation
+FAT32 MBR=True sectors/cluster=64
+LONG AUX PASS 1 samples, 1 output steps, 1 blocks, 1 final samples
+LONG AUX PASS 2041 samples, 1995 output steps, 1 blocks, 2041 final samples
+LONG AUX PASS 65535 samples, 64035 output steps, 33 blocks, 223 final samples
+LONG AUX PASS 65536 samples, 64036 output steps, 33 blocks, 224 final samples
+LONG AUX PASS 2400000 samples, 2345039 output steps, 1176 blocks, 1825 final samples
+PASS: long playback cancellation, IDL resume, duration limits and fragmentation
+
+=== host ===
+Testing FAT16, MBR=False, spc=1, fragmented=False
+FAT16 rejected OK
+Testing FAT16, MBR=True, spc=1, fragmented=False
+FAT16 rejected OK
+Testing FAT32, MBR=False, spc=1, fragmented=True
+IMA metadata: motor 8192 bytes, 16000 samples; aux 6144 bytes, 12000 samples
+FAT32 PASS: nested directories, two-file read byte-for-byte, contiguity check, seek, EOF, PCM8/16, IMA, missing/bad inputs
+Fragmented audio rejected OK
+Testing FAT32, MBR=False, spc=1, fragmented=False
+IMA metadata: motor 8192 bytes, 16000 samples; aux 6144 bytes, 12000 samples
+FAT32 PASS: nested directories, two-file read byte-for-byte, contiguity check, seek, EOF, PCM8/16, IMA, missing/bad inputs
+STREAM PASS: 100000 frames, 77028 bytes checked, min fill=159, sectors=154, loop trimming OK
+ENGINE PASS trial 1: 125300 frames, 72371 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 125300 frames, 72371 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+AUX PASS: prefix mapping, interrupted motor, 6021 aux bytes, IDL resume, normal STA restart
+Testing FAT32, MBR=True, spc=1, fragmented=False
+IMA metadata: motor 8192 bytes, 16000 samples; aux 6144 bytes, 12000 samples
+FAT32 PASS: nested directories, two-file read byte-for-byte, contiguity check, seek, EOF, PCM8/16, IMA, missing/bad inputs
+STREAM PASS: 100000 frames, 77028 bytes checked, min fill=159, sectors=154, loop trimming OK
+ENGINE PASS trial 1: 125300 frames, 72371 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 125300 frames, 72371 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+AUX PASS: prefix mapping, interrupted motor, 6021 aux bytes, IDL resume, normal STA restart
+Testing FAT32, MBR=True, spc=64, fragmented=False
+IMA metadata: motor 8192 bytes, 16000 samples; aux 6144 bytes, 12000 samples
+FAT32 PASS: nested directories, two-file read byte-for-byte, contiguity check, seek, EOF, PCM8/16, IMA, missing/bad inputs
+STREAM PASS: 100000 frames, 77028 bytes checked, min fill=159, sectors=154, loop trimming OK
+ENGINE PASS trial 1: 125300 frames, 72371 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 125300 frames, 72371 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+AUX PASS: prefix mapping, interrupted motor, 6021 aux bytes, IDL resume, normal STA restart
+
+=== check ===
+/ENGINES/VAPEUR/IDL.WAV reason=13 detail=8
+/ENGINES/VAPEUR/STA.WAV reason=0 detail=57579
+/ENGINES/VAPEUR/STP.WAV reason=19 detail=0
+/AUXILIAR/9_TEST.WAV reason=0 detail=12000
+/AUXILIAR/9_DUP.WAV reason=17 detail=9
+/AUXILIAR/9_DUP.WAV reason=0 detail=12000
+/AUXILIAR/10_RATE.WAV reason=7 detail=16000
+/AUXILIAR/11_PCM.WAV reason=5 detail=1
+/AUXILIAR/12_LONG.WAV reason=11 detail=2400001
+/AUXILIAR/13_BAD.WAV reason=3 detail=0
+/AUXILIAR/14_IDX.WAV reason=15 detail=0
+/AUXILIAR/1_TEST.WAV reason=16 detail=0
+/AUXILIAR/1_TEST.WAV reason=0 detail=12000
+WAV CHECK PASS
+/ENGINES/VAPEUR/IDL.WAV reason=13 detail=8
+/ENGINES/VAPEUR/STA.WAV reason=0 detail=57579
+/ENGINES/VAPEUR/STP.WAV reason=19 detail=0
+/AUXILIAR/9_TEST.WAV reason=0 detail=12000
+/AUXILIAR/9_DUP.WAV reason=17 detail=9
+/AUXILIAR/9_DUP.WAV reason=0 detail=12000
+/AUXILIAR/10_RATE.WAV reason=7 detail=16000
+/AUXILIAR/11_PCM.WAV reason=5 detail=1
+/AUXILIAR/12_LONG.WAV reason=11 detail=2400001
+/AUXILIAR/13_BAD.WAV reason=3 detail=0
+/AUXILIAR/14_IDX.WAV reason=15 detail=0
+/AUXILIAR/1_TEST.WAV reason=16 detail=0
+/AUXILIAR/1_TEST.WAV reason=0 detail=12000
+WAV CHECK PASS
+
+=== motor ===
+DIESEL FAT32 MBR=False spc=1
+ENGINE PASS trial 1: 96191 frames, 60181 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 96191 frames, 60181 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+DIESEL FAT32 MBR=True spc=64
+ENGINE PASS trial 1: 96191 frames, 60181 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 96191 frames, 60181 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+DIESEL7 FAT32 MBR=False spc=1
+ENGINE PASS trial 1: 21537 frames, 13208 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 21537 frames, 13208 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+DIESEL7 FAT32 MBR=True spc=64
+ENGINE PASS trial 1: 21537 frames, 13208 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 21537 frames, 13208 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+DSL-120 FAT32 MBR=False spc=1
+ENGINE PASS trial 1: 85389 frames, 53731 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 85389 frames, 53731 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+DSL-120 FAT32 MBR=True spc=64
+ENGINE PASS trial 1: 85389 frames, 53731 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 85389 frames, 53731 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+DSL-180 FAT32 MBR=False spc=1
+ENGINE PASS trial 1: 55161 frames, 35730 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 55161 frames, 35730 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+DSL-180 FAT32 MBR=True spc=64
+ENGINE PASS trial 1: 55161 frames, 35730 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 55161 frames, 35730 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+DSL-BIG FAT32 MBR=False spc=1
+ENGINE PASS trial 1: 75831 frames, 48792 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 75831 frames, 48792 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+DSL-BIG FAT32 MBR=True spc=64
+ENGINE PASS trial 1: 75831 frames, 48792 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 75831 frames, 48792 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+DSL-LTL FAT32 MBR=False spc=1
+ENGINE PASS trial 1: 17754 frames, 11268 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 17754 frames, 11268 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+DSL-LTL FAT32 MBR=True spc=64
+ENGINE PASS trial 1: 17754 frames, 11268 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 17754 frames, 11268 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+DSL-OLD FAT32 MBR=False spc=1
+ENGINE PASS trial 1: 59924 frames, 36053 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 59924 frames, 36053 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+DSL-OLD FAT32 MBR=True spc=64
+ENGINE PASS trial 1: 59924 frames, 36053 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 59924 frames, 36053 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+DSL-TUG FAT32 MBR=False spc=1
+ENGINE PASS trial 1: 102092 frames, 64309 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 102092 frames, 64309 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+DSL-TUG FAT32 MBR=True spc=64
+ENGINE PASS trial 1: 102092 frames, 64309 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 102092 frames, 64309 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+DSL-TURB FAT32 MBR=False spc=1
+ENGINE PASS trial 1: 43665 frames, 29324 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 43665 frames, 29324 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+DSL-TURB FAT32 MBR=True spc=64
+ENGINE PASS trial 1: 43665 frames, 29324 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 43665 frames, 29324 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+DSL-V12 FAT32 MBR=False spc=1
+ENGINE PASS trial 1: 26999 frames, 18275 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 26999 frames, 18275 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+DSL-V12 FAT32 MBR=True spc=64
+ENGINE PASS trial 1: 26999 frames, 18275 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 26999 frames, 18275 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+MOTOR FAT32 MBR=False spc=1
+ENGINE PASS trial 1: 47564 frames, 31326 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 47564 frames, 31326 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+MOTOR FAT32 MBR=True spc=64
+ENGINE PASS trial 1: 47564 frames, 31326 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 47564 frames, 31326 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+PT-BOAT FAT32 MBR=False spc=1
+ENGINE PASS trial 1: 27921 frames, 16666 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 27921 frames, 16666 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+PT-BOAT FAT32 MBR=True spc=64
+ENGINE PASS trial 1: 27921 frames, 16666 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 27921 frames, 16666 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+RIVA FAT32 MBR=False spc=1
+ENGINE PASS trial 1: 64098 frames, 41874 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 64098 frames, 41874 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+RIVA FAT32 MBR=True spc=64
+ENGINE PASS trial 1: 64098 frames, 41874 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 64098 frames, 41874 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+SCAN-250 FAT32 MBR=False spc=1
+ENGINE PASS trial 1: 34606 frames, 22063 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 34606 frames, 22063 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+SCAN-250 FAT32 MBR=True spc=64
+ENGINE PASS trial 1: 34606 frames, 22063 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 34606 frames, 22063 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+SCAN-V12 FAT32 MBR=False spc=1
+ENGINE PASS trial 1: 44070 frames, 30403 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 44070 frames, 30403 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+SCAN-V12 FAT32 MBR=True spc=64
+ENGINE PASS trial 1: 44070 frames, 30403 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 44070 frames, 30403 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+VAPEUR FAT32 MBR=False spc=1
+ENGINE PASS trial 1: 125300 frames, 72371 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 125300 frames, 72371 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+VAPEUR FAT32 MBR=True spc=64
+ENGINE PASS trial 1: 125300 frames, 72371 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 125300 frames, 72371 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+
+=== clean ===
+PASS motor=0 RCUL=0 debug=0
+PASS motor=0 RCUL=0 debug=1
+PASS motor=0 RCUL=1 debug=0
+PASS motor=0 RCUL=1 debug=1
+PASS motor=1 RCUL=0 debug=0
+PASS motor=1 RCUL=0 debug=1
+PASS motor=1 RCUL=1 debug=0
+PASS motor=1 RCUL=1 debug=1
+
+=== rcul ===
+RCUL PRIORITY PASS: empty slots, console, standby, motor preemption, held button, toggle stop, queue, SW16, missing file, bad checksum.
+
+=== sdhc ===
+SDHC PASS: CMD8, ACMD41 HCS, OCR CCS, block addressing CMD17, rejection of SDSC v1/v2 and invalid echo; no CMD16.

@@ -51,8 +51,14 @@ bool AVR_I2S_SPI::begin(uint32_t rate, uint8_t bits) {
   PLLFRQ &= ~(_BV(PLLTM1) | _BV(PLLTM0));
   TCCR4A = 0; TCCR4C = 0; TCCR4D = 0; TCCR4E = 0;
   TC4H = 0; TCNT4 = 0;
+#if AVR_I2S_SPI_PCM16
+  // 64 BCLK/frame: twice the bit clock, same LRCLK and work windows.
+  TC4H = 0; OCR4C = slow ? 15 : 7;
+  TC4H = 0; OCR4B = slow ? 15 : 7;
+#else
   TC4H = 0; OCR4C = slow ? 31 : 15;
   TC4H = 0; OCR4B = slow ? 31 : 15;
+#endif
   // Normal mode: force OC4B low, then toggle at TOP.
   TCCR4A = _BV(COM4B1) | _BV(FOC4B);
   TCCR4A = _BV(COM4B0);
@@ -127,8 +133,13 @@ static uint16_t imaGain;
 static int16_t imaPredictor;
 static uint8_t imaIndex;
 static uint8_t imaFraction;
+#if AVR_I2S_SPI_PCM16
+using AudioSample = uint16_t;
+#else
+using AudioSample = uint8_t;
+#endif
 extern "C" {
-volatile uint8_t avr_i2s_spi_ima_sample __attribute__((used));
+volatile AudioSample avr_i2s_spi_ima_sample __attribute__((used));
 }
 #if !AVR_I2S_SPI_MIX_FAST_DECODE
 static const int8_t imaIndices[8] PROGMEM = {-1,-1,-1,-1,2,4,6,8};
@@ -367,6 +378,32 @@ static inline __attribute__((always_inline)) void mixDecode(uint8_t c, int16_t &
   index = idx;
 }
 #endif
+#if AVR_I2S_SPI_PCM16
+// Signed PCM16 times Q8 gain, keeping both output bytes. No floating point.
+// gain=0..256; unity bypasses multiplication. Arithmetic floor (<1 LSB error).
+static inline __attribute__((always_inline)) int16_t scalePcm16(int16_t predictor, uint16_t gain) {
+  if (gain == 256U) return predictor;
+#if defined(__AVR__)
+  const uint8_t low = uint8_t(predictor);
+  const int8_t high = int8_t(uint16_t(predictor) >> 8);
+  int16_t result;
+  // (signed(high)*gain) + high_byte(unsigned(low)*gain).
+  // Early clobber: neither output byte may overlap an input.
+  asm volatile("mul %1, %3\n\t"
+               "mov %A0, r1\n\t"
+               "mulsu %2, %3\n\t"
+               "add %A0, r0\n\t"
+               "mov %B0, r1\n\t"
+               "clr r0\n\t"
+               "adc %B0, r0\n\t"
+               "clr r1"
+    : "=&r" (result) : "r" (low), "a" (high), "a" (uint8_t(gain)) : "r0", "r1", "cc");
+  return result;
+#else
+  return int16_t((int32_t(predictor) * gain) >> 8);
+#endif
+}
+#else
 // Signed high byte times Q8 gain; 256 is exactly unity.
 static inline __attribute__((always_inline)) int8_t mixScale(int16_t predictor, uint16_t gain) {
   const int8_t high = int8_t(uint16_t(predictor) >> 8);
@@ -411,8 +448,11 @@ static inline __attribute__((always_inline)) int8_t mixMotorScale(int16_t predic
 #endif
 }
 #endif
+#endif // legacy 8-bit gain
 static inline __attribute__((always_inline)) void mixMotorOutput() {
-#if AVR_I2S_SPI_MOTOR_PRECISE_GAIN
+#if AVR_I2S_SPI_PCM16
+  avr_i2s_spi_ima_sample = uint16_t(scalePcm16(imaPredictor, imaGain));
+#elif AVR_I2S_SPI_MOTOR_PRECISE_GAIN
   avr_i2s_spi_ima_sample = uint8_t(mixMotorScale(imaPredictor, imaGain));
 #else
   avr_i2s_spi_ima_sample = uint8_t(mixScale(imaPredictor, imaGain));
@@ -462,27 +502,27 @@ void AVR_I2S_SPI::setAdpcmMixedVolumes(uint8_t motor, uint8_t aux) {
 #if defined(__AVR_ATmega32U4__)
 // SD-only IMA ADPCM source.
 static AVR_SD_Stream *sdSource;
-static uint16_t sdSamplesLeft, sdBlockLeft, sdSpb;
+static uint16_t sdBlocksLeft, sdBlockLeft, sdLastBlockSamples;
 static uint8_t sdCode, sdHigh;
 static AVR_SD_Stream::Clip sdClip;
 // Clip changes are rare. Keep the extra work out of both inlined decode paths.
 static void __attribute__((noinline)) sdNextClip() {
   sdClip=sdSource->nextClip(sdClip);
-  sdSamplesLeft=sdSource->samples(sdClip);
-  sdSpb=sdSource->samplesPerBlock(sdClip); sdBlockLeft=0;
+  sdBlocksLeft=sdSource->blocks(sdClip);
+  sdLastBlockSamples=sdSource->lastBlockSamples(sdClip); sdBlockLeft=0;
 }
 static inline __attribute__((always_inline)) bool sdAdvance() {
-  if (!sdSamplesLeft) {
-    if(sdClip==AVR_SD_Stream::STP) return true; // final sample already decoded
-    sdNextClip();
-  }
   if (!sdBlockLeft) {
+    if (!sdBlocksLeft) {
+      if(sdClip==AVR_SD_Stream::STP) return true; // final sample already decoded
+      sdNextClip();
+    }
     if (sdSource->available()<4) return false;
     uint8_t lo=sdSource->pop(), hi=sdSource->pop();
     imaPredictor=int16_t(uint16_t(lo)|(uint16_t(hi)<<8));
     imaIndex=sdSource->pop(); (void)sdSource->pop();
     if (imaIndex>88) { sdSource->underrun(); return false; }
-    sdBlockLeft=sdSamplesLeft<sdSpb?sdSamplesLeft:sdSpb;
+    sdBlockLeft=(--sdBlocksLeft) ? 2041U : sdLastBlockSamples;
     sdHigh=0;
   } else {
     if (!sdHigh) {
@@ -492,7 +532,7 @@ static inline __attribute__((always_inline)) bool sdAdvance() {
       sdHigh=1;
     } else { mixDecode(sdCode>>4,imaPredictor,imaIndex); sdHigh=0; }
   }
-  --sdBlockLeft; --sdSamplesLeft; return true;
+  --sdBlockLeft; return true;
 }
 extern "C" void avr_i2s_spi_sd_fill() __attribute__((used,noinline));
 extern "C" void avr_i2s_spi_sd_fill() { sdSource->pump(); }
@@ -501,7 +541,7 @@ extern "C" void avr_i2s_spi_sd_next() {
   if (sdSource->error()!=AVR_SD_Stream::OK || !mixMotorRequested) {
     mixMotorRunning=false; avr_i2s_spi_mix_exit=1; avr_i2s_spi_ima_sample=0; return;
   }
-  if(sdClip==AVR_SD_Stream::STP && !sdSamplesLeft) {
+  if(!sdBlockLeft && !sdBlocksLeft && sdClip==AVR_SD_Stream::STP) {
     mixMotorRunning=false; avr_i2s_spi_mix_exit=1; avr_i2s_spi_ima_sample=0; return;
   }
   const uint16_t phase=uint16_t(imaFraction)+(sdClip==AVR_SD_Stream::IDL?avr_i2s_spi_rc_step:262U);
@@ -514,7 +554,7 @@ extern "C" void avr_i2s_spi_sd_next() {
 uint8_t AVR_I2S_SPI::motorClip() const { return uint8_t(sdClip); }
 void AVR_I2S_SPI::playAdpcmSd(AVR_SD_Stream &source, uint8_t volume, void (*tick)()) {
   if(!running || sampleRate!=7812 || !tick || source.error()!=AVR_SD_Stream::OK || volume>100) return;
-  sdSource=&source; sdClip=source.firstClip(); sdSamplesLeft=source.samples(sdClip); sdSpb=source.samplesPerBlock(sdClip);
+  sdSource=&source; sdClip=source.firstClip(); sdBlocksLeft=source.blocks(sdClip); sdLastBlockSamples=source.lastBlockSamples(sdClip);
   sdBlockLeft=0; sdHigh=0;
   mixMotorRequested=mixMotorRunning=true;
   avr_i2s_spi_mix_exit=0;
@@ -524,7 +564,8 @@ void AVR_I2S_SPI::playAdpcmSd(AVR_SD_Stream &source, uint8_t volume, void (*tick
   mixMotorOutput();
   uint8_t saved=SREG; cli();
   uint8_t shadow=DATA_PORT&~_BV(DATA_BIT); DATA_PORT=shadow;
-  uint8_t sample=avr_i2s_spi_ima_sample, work, stop;
+  AudioSample sample=avr_i2s_spi_ima_sample;
+  uint8_t work, stop;
   avr_i2s_spi_rc_tick=tick; avr_i2s_spi_rc_reload=avr_i2s_spi_rc_count=8;
   avr_i2s_spi_rc_late=0; avr_i2s_spi_rc_cutoff=720;
   initTimingDebug();
@@ -533,7 +574,11 @@ void AVR_I2S_SPI::playAdpcmSd(AVR_SD_Stream &source, uint8_t volume, void (*tick
     "2: sbic %[ws], %[wbit]\n\t" "rjmp 2b\n\t"
     "3: sbic %[pin], %[clk]\n\t" "rjmp 3b\n\t"
     "8:\n\t"
+#if AVR_I2S_SPI_PCM16
+    "mov %[work], %B[sample]\n\t"
+#else
     "mov %[work], %[sample]\n\t"
+#endif
     DATA_REFRESH
     ".rept 8\n\t"
     "4: sbis %[pin], %[clk]\n\t" "rjmp 4b\n\t"
@@ -541,6 +586,15 @@ void AVR_I2S_SPI::playAdpcmSd(AVR_SD_Stream &source, uint8_t volume, void (*tick
     "bst %[work], 7\n\t" "bld %[shadow], %[data]\n\t"
     "out %[port], %[shadow]\n\t" "lsl %[work]\n\t"
     ".endr\n\t"
+#if AVR_I2S_SPI_PCM16
+    "mov %[work], %A[sample]\n\t"
+    ".rept 8\n\t"
+    "4: sbis %[pin], %[clk]\n\t" "rjmp 4b\n\t"
+    "5: sbic %[pin], %[clk]\n\t" "rjmp 5b\n\t"
+    "bst %[work], 7\n\t" "bld %[shadow], %[data]\n\t"
+    "out %[port], %[shadow]\n\t" "lsl %[work]\n\t"
+    ".endr\n\t"
+#endif
     "6: sbis %[pin], %[clk]\n\t" "rjmp 6b\n\t"
     "7: sbic %[pin], %[clk]\n\t" "rjmp 7b\n\t"
     "cbi %[port], %[data]\n\t"
@@ -633,7 +687,11 @@ void AVR_I2S_SPI::playAdpcmSd(AVR_SD_Stream &source, uint8_t volume, void (*tick
     "eor %[stop], %[work]\n\t"
     "sbrs %[stop], %[wbit]\n\t" "rjmp 9b\n\t"
     "29:\n\t"
+#if AVR_I2S_SPI_PCM16
+    "mov %[work], %B[sample]\n\t"
+#else
     "mov %[work], %[sample]\n\t"
+#endif
     DATA_REFRESH
     ".rept 8\n\t"
     "4: sbis %[pin], %[clk]\n\t" "rjmp 4b\n\t"
@@ -641,6 +699,15 @@ void AVR_I2S_SPI::playAdpcmSd(AVR_SD_Stream &source, uint8_t volume, void (*tick
     "bst %[work], 7\n\t" "bld %[shadow], %[data]\n\t"
     "out %[port], %[shadow]\n\t" "lsl %[work]\n\t"
     ".endr\n\t"
+#if AVR_I2S_SPI_PCM16
+    "mov %[work], %A[sample]\n\t"
+    ".rept 8\n\t"
+    "4: sbis %[pin], %[clk]\n\t" "rjmp 4b\n\t"
+    "5: sbic %[pin], %[clk]\n\t" "rjmp 5b\n\t"
+    "bst %[work], 7\n\t" "bld %[shadow], %[data]\n\t"
+    "out %[port], %[shadow]\n\t" "lsl %[work]\n\t"
+    ".endr\n\t"
+#endif
     "6: sbis %[pin], %[clk]\n\t" "rjmp 6b\n\t"
     "7: sbic %[pin], %[clk]\n\t" "rjmp 7b\n\t"
     "cbi %[port], %[data]\n\t"
@@ -679,7 +746,12 @@ void AVR_I2S_SPI::playAdpcmSd(AVR_SD_Stream &source, uint8_t volume, void (*tick
     "pop r19\n\t"
     "pop r18\n\t"
     "pop r0\n\t"
+#if AVR_I2S_SPI_PCM16
+    "lds %A[sample], avr_i2s_spi_ima_sample\n\t"
+    "lds %B[sample], avr_i2s_spi_ima_sample+1\n\t"
+#else
     "lds %[sample], avr_i2s_spi_ima_sample\n\t"
+#endif
     "lds %[stop], avr_i2s_spi_mix_exit\n\t"
     "tst %[stop]\n\t" "brne 15f\n\t"
     // Count work that has already crossed WS (not an exact lost-frame count).

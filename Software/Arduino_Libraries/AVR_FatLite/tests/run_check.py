@@ -8,7 +8,7 @@ old="writecluster(5,entry('VAPEUR',0x10,3));writecluster(3,file('IDL.WAV',motor,
 new="""writecluster(5,entry('VAPEUR',0x10,3))
         writecluster(3,file('IDL.WAV',motor,10,3)+file('STA.WAV',sta,300,1))
         rate=bytearray(aux); i=rate.index(b'fmt ');struct.pack_into('<I',rate,i+12,16000)
-        long=bytearray(aux); i=long.index(b'fact');struct.pack_into('<I',long,i+8,65536)
+        long=bytearray(aux); i=long.index(b'fact');struct.pack_into('<I',long,i+8,2400001)
         idx=bytearray(aux); i=idx.index(b'data');idx[i+10]=89
         writecluster(4,file('9_TEST.WAV',aux,100,1)+file('9_DUP.WAV',aux,600,1)+file('10_RATE.WAV',rate,700,1)+file('11_PCM.WAV',pcm(8),800,1)+file('12_LONG.WAV',long,900,1)+file('13_BAD.WAV',b'NOT RIFF',1000,1)+file('14_IDX.WAV',idx,1100,1)+file('1_TEST.WAV',aux,1200,1))"""
 assert old in source

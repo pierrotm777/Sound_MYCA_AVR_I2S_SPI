@@ -2,15 +2,18 @@
 #if defined(__AVR_ATmega32U4__) || defined(AVR_SD_STREAM_HOST_TEST)
 bool AVR_SD_Stream::prepare(AVR_FatLite &fat, AVR_FatLite::File &file,const AVR_FatLite::Wav &w,AVR_SD_SPI &card, Clip clip) {
   error_=BAD_WAV;
-  if(clip==STA || clip==AUX) { for(uint8_t i=0;i<3;++i) clips_[i].samples=0; }
+  if(clip==STA || clip==AUX) { for(uint8_t i=0;i<3;++i) clips_[i].blocks=0; }
   const bool single=clip==AUX;
   if(single) clip=STP;
   prepared_=false;
-  if(w.format!=0x11 || w.channels!=1 || w.bits!=4 || w.rate!=8000 || !w.samples || w.samples>65535 || w.samplesPerBlock!=2041 || w.blockAlign!=1024) return false;
-  // Fixed audio format: at most 32 full blocks before the last block.
-  // Avoid a variable 32-bit division in the preparation path.
-  uint16_t rem=uint16_t(w.samples); uint8_t full=0;
-  while(rem>2041) { rem-=2041; ++full; }
+  if(w.format!=0x11 || w.channels!=1 || w.bits!=4 || w.rate!=8000 || !w.samples || w.samplesPerBlock!=2041 || w.blockAlign!=1024) return false;
+  if(w.samples>(single?AVR_FatLite::MAX_AUX_SAMPLES:AVR_FatLite::MAX_MOTOR_SAMPLES)) { error_=TOO_LONG; return false; }
+  // The parser validated full blocks. Derive the last block length without division.
+  if(!w.dataBytes || w.dataBytes>AVR_FatLite::MAX_ADPCM_BYTES || (w.dataBytes&1023)) return false;
+  const uint16_t full=uint16_t((w.dataBytes>>10)-1);
+  const uint32_t lower=uint32_t(full)*2041UL;
+  if(w.samples<=lower || w.samples-lower>2041UL) return false;
+  const uint16_t rem=uint16_t(w.samples-lower);
   const uint32_t used=(uint32_t(full)<<10)+4+rem/2;
   if(used>w.dataBytes || w.dataOffset>file.size || used>file.size-w.dataOffset) return false;
   const uint32_t end=w.dataOffset+used;
@@ -24,8 +27,8 @@ bool AVR_SD_Stream::prepare(AVR_FatLite &fat, AVR_FatLite::File &file,const AVR_
   c.firstLba=base+first; c.sectorCount=uint16_t(count);
   c.firstOffset=w.dataOffset&511;
   c.lastLimit=uint16_t(((end-1)&511)+1);
-  c.samples=uint16_t(w.samples);
-  prepared_=single || clips_[IDL].samples!=0; error_=OK; return true;
+  c.blocks=full+1; c.lastSamples=rem;
+  prepared_=single || clips_[IDL].blocks!=0; error_=OK; return true;
 }
 bool AVR_SD_Stream::start(bool resumeIdl) {
   if(!prepared_) return false;
@@ -33,7 +36,7 @@ bool AVR_SD_Stream::start(bool resumeIdl) {
 #if defined(AVR_SD_STREAM_HOST_TEST)
   minFill_=255; sectorsRead_=0;
 #endif
-  firstClip_=!clips_[IDL].samples ? STP : (resumeIdl || !clips_[STA].samples ? IDL : STA);
+  firstClip_=!clips_[IDL].blocks ? STP : (resumeIdl || !clips_[STA].blocks ? IDL : STA);
   stopRequested_=stopQueued_=false; producer_=nextProducer_=firstClip();
   lba_=clips_[producer_].firstLba; remaining_=clips_[producer_].sectorCount;
   state_=SELECT; waits_=0; offset_=0; active_=true;
@@ -98,7 +101,7 @@ void AVR_SD_Stream::chooseNext() {
   if(producer_==STA) nextProducer_=IDL;
   else if(producer_==IDL) {
     nextProducer_=IDL;
-    if(stopRequested_ && clips_[STP].samples) { nextProducer_=STP; stopQueued_=true; stopAt_=head_; }
+    if(stopRequested_ && clips_[STP].blocks) { nextProducer_=STP; stopQueued_=true; stopAt_=head_; }
   }
 }
 void AVR_SD_Stream::pump() {

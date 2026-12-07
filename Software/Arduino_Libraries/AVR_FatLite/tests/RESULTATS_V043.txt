@@ -1,0 +1,59 @@
+V0.4.3 SRAM — host regression results
+AVR target class sizes (Clang, no host-test instrumentation):
+V0.4.2 FAT 545, stream 332; V0.4.3 FAT 545, stream 80. Reduction: 252 bytes.
+Testing FAT16, MBR=False, spc=1, fragmented=False
+FAT16 rejected OK
+Testing FAT16, MBR=True, spc=1, fragmented=False
+FAT16 rejected OK
+Testing FAT32, MBR=False, spc=1, fragmented=True
+IMA metadata: motor 8192 bytes, 16000 samples; aux 6144 bytes, 12000 samples
+FAT32 PASS: nested directories, two-file read byte-for-byte, contiguity check, seek, EOF, PCM8/16, IMA, missing/bad inputs
+Fragmented audio rejected OK
+Testing FAT32, MBR=False, spc=1, fragmented=False
+IMA metadata: motor 8192 bytes, 16000 samples; aux 6144 bytes, 12000 samples
+FAT32 PASS: nested directories, two-file read byte-for-byte, contiguity check, seek, EOF, PCM8/16, IMA, missing/bad inputs
+STREAM PASS: 100000 frames, 77028 bytes checked, min fill=159, sectors=154, loop trimming OK
+CACHE PASS: exclusive loan, byte integrity, invalidation, failed prefill and restart
+ENGINE PASS trial 1: 125300 frames, 72371 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 125300 frames, 72371 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+AUX PASS: prefix mapping, interrupted motor, 6021 aux bytes, IDL resume, normal STA restart
+Testing FAT32, MBR=True, spc=1, fragmented=False
+IMA metadata: motor 8192 bytes, 16000 samples; aux 6144 bytes, 12000 samples
+FAT32 PASS: nested directories, two-file read byte-for-byte, contiguity check, seek, EOF, PCM8/16, IMA, missing/bad inputs
+STREAM PASS: 100000 frames, 77028 bytes checked, min fill=159, sectors=154, loop trimming OK
+CACHE PASS: exclusive loan, byte integrity, invalidation, failed prefill and restart
+ENGINE PASS trial 1: 125300 frames, 72371 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 125300 frames, 72371 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+AUX PASS: prefix mapping, interrupted motor, 6021 aux bytes, IDL resume, normal STA restart
+Testing FAT32, MBR=True, spc=64, fragmented=False
+IMA metadata: motor 8192 bytes, 16000 samples; aux 6144 bytes, 12000 samples
+FAT32 PASS: nested directories, two-file read byte-for-byte, contiguity check, seek, EOF, PCM8/16, IMA, missing/bad inputs
+STREAM PASS: 100000 frames, 77028 bytes checked, min fill=159, sectors=154, loop trimming OK
+CACHE PASS: exclusive loan, byte integrity, invalidation, failed prefill and restart
+ENGINE PASS trial 1: 125300 frames, 72371 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+ENGINE PASS trial 2: 125300 frames, 72371 bytes, 3 IDL loops, STA/STP once, canceled stop, restart OK
+AUX PASS: prefix mapping, interrupted motor, 6021 aux bytes, IDL resume, normal STA restart
+FAT32 MBR=False sectors/cluster=1
+LONG AUX PASS 1 samples, 1 output steps, 1 blocks, 1 final samples
+LONG AUX PASS 2041 samples, 1995 output steps, 1 blocks, 2041 final samples
+LONG AUX PASS 65535 samples, 64035 output steps, 33 blocks, 223 final samples
+LONG AUX PASS 65536 samples, 64036 output steps, 33 blocks, 224 final samples
+LONG AUX PASS 2400000 samples, 2345039 output steps, 1176 blocks, 1825 final samples
+PASS: long playback cancellation, IDL resume, duration limits and fragmentation
+FAT32 MBR=True sectors/cluster=64
+LONG AUX PASS 1 samples, 1 output steps, 1 blocks, 1 final samples
+LONG AUX PASS 2041 samples, 1995 output steps, 1 blocks, 2041 final samples
+LONG AUX PASS 65535 samples, 64035 output steps, 33 blocks, 223 final samples
+LONG AUX PASS 65536 samples, 64036 output steps, 33 blocks, 224 final samples
+LONG AUX PASS 2400000 samples, 2345039 output steps, 1176 blocks, 1825 final samples
+PASS: long playback cancellation, IDL resume, duration limits and fragmentation
+PASS motor=0 RCUL=0 debug=0
+PASS motor=0 RCUL=0 debug=1
+PASS motor=0 RCUL=1 debug=0
+PASS motor=0 RCUL=1 debug=1
+PASS motor=1 RCUL=0 debug=0
+PASS motor=1 RCUL=0 debug=1
+PASS motor=1 RCUL=1 debug=0
+PASS motor=1 RCUL=1 debug=1
+Additional reruns: run_check.py PASS; run_sdhc.py PASS; test_pcm16.py PASS (16,842,752 pairs); test_rcul_priority.py PASS; test_pcm16_avr_asm.py PASS (isolated AVR object, modes 0 and 1).
+No full Arduino AVR-GCC build or hardware timing/listening tests.

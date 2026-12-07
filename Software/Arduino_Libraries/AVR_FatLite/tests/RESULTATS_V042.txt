@@ -1,0 +1,27 @@
+PASS: all 16,842,752 signed sample/gain pairs, zero/unity, AVR byte arithmetic
+PASS: isolated production serializer and gain compile to AVR object, mode 0
+PASS: isolated production serializer and gain compile to AVR object, mode 1
+FAT32 MBR=False sectors/cluster=1
+LONG AUX PASS 1 samples, 1 output steps, 1 blocks, 1 final samples
+LONG AUX PASS 2041 samples, 1995 output steps, 1 blocks, 2041 final samples
+LONG AUX PASS 65535 samples, 64035 output steps, 33 blocks, 223 final samples
+LONG AUX PASS 65536 samples, 64036 output steps, 33 blocks, 224 final samples
+LONG AUX PASS 2400000 samples, 2345039 output steps, 1176 blocks, 1825 final samples
+PASS: long playback cancellation, IDL resume, duration limits and fragmentation
+FAT32 MBR=True sectors/cluster=64
+LONG AUX PASS 1 samples, 1 output steps, 1 blocks, 1 final samples
+LONG AUX PASS 2041 samples, 1995 output steps, 1 blocks, 2041 final samples
+LONG AUX PASS 65535 samples, 64035 output steps, 33 blocks, 223 final samples
+LONG AUX PASS 65536 samples, 64036 output steps, 33 blocks, 224 final samples
+LONG AUX PASS 2400000 samples, 2345039 output steps, 1176 blocks, 1825 final samples
+PASS: long playback cancellation, IDL resume, duration limits and fragmentation
+PASS motor=0 RCUL=0 debug=0
+PASS motor=0 RCUL=0 debug=1
+PASS motor=0 RCUL=1 debug=0
+PASS motor=0 RCUL=1 debug=1
+PASS motor=1 RCUL=0 debug=0
+PASS motor=1 RCUL=0 debug=1
+PASS motor=1 RCUL=1 debug=0
+PASS motor=1 RCUL=1 debug=1
+
+Full Arduino AVR-GCC link, memory usage and physical timing: NOT TESTED.
