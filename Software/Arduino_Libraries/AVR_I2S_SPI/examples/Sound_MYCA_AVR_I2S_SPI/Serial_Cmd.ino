@@ -16,6 +16,9 @@ static void printSdStatus() {
 void consoleBegin() {
   consoleMode = true;
   auxPending=0; resumeMotor=false;
+#if ENABLE_ALARMS
+  alarmPending=0; alarmActive=alarmPrevious=0;
+#endif
   Serial.println();
   Serial.println(F(PROJECT_NAME " V" PROJECT_VERSION " / SPI " AVR_I2S_SPI_VERSION));
   printMotor();
@@ -111,6 +114,7 @@ static void consoleModel(const char *cmd) {
     else if (!strcmp_P(arg, PSTR(" boat"))) Nv.Config.model_mode = MODEL_BOAT;
     else { Serial.println(F("ERR")); return; }
     filteredPulse = motorRequestPulse = 1000;
+    boatFilteredQ2 = 1500U * 4U;
     nvSave();
   }
   printModel();
@@ -156,6 +160,21 @@ static __attribute__((noinline,noclone)) void consoleMotor(char *name) {
 }
 #endif
 
+#if ENABLE_ALARMS
+static void consoleAlarm(const char *arg) {
+  // ap -> display A0..A3. ap 0 1 -> A0 priority; ap 0 0 -> normal.
+  if(*arg) {
+    if(arg[0]!=' ' || arg[1]<'0' || arg[1]>'3' || arg[2]!=' ' ||
+       (arg[3]!='0' && arg[3]!='1') || arg[4]) { Serial.println(F("ERR")); return; }
+    const uint8_t bit=8>>(arg[1]-'0');
+    if(arg[3]=='1') Nv.Config.AlarmPriority |= bit; else Nv.Config.AlarmPriority &= ~bit;
+    nvSave();
+  }
+  Serial.print(F("AP A0-A3: "));
+  for(uint8_t bit=8;bit;bit>>=1) Serial.print(bool(Nv.Config.AlarmPriority&bit));
+  Serial.println();
+}
+#endif
 void consolePoll() {
   static char cmd[16];
   static uint8_t len = 0;
@@ -173,8 +192,14 @@ void consolePoll() {
 #else
         Serial.println(F("d; a; v/va N; model plane/boat; q"));
 #endif
+#if ENABLE_ALARMS
+        Serial.println(F("ap [0-3 0/1]"));
+#endif
       }
       else if (cmd[0]=='d' && !cmd[1]) consoleStatus();
+#if ENABLE_ALARMS
+      else if (cmd[0]=='a' && cmd[1]=='p') consoleAlarm(cmd+2);
+#endif
       else if (cmd[0]=='a' && !cmd[1]) listAux();
       else if (cmd[0] == 'v') consoleVolume(cmd);
       else if (cmd[0] == 'm' && (!cmd[1] || cmd[1]==' ')) {

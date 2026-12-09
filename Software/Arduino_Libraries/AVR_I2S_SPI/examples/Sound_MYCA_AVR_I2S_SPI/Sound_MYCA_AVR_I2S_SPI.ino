@@ -9,18 +9,31 @@
 #include "AuxNames.h"
 
 #define PROJECT_NAME "Sound_MYCA_AVR_I2S_SPI"
-#define PROJECT_VERSION "0.4.2-16BITS-EXP"
+#define PROJECT_VERSION "0.4.2g-BOAT-FILTER"
+
 // Compile-time options (0 = disabled, 1 = enabled).
 // Keep callback slot cadence unchanged in all configurations.
 #ifndef ENABLE_MOTOR
 #define ENABLE_MOTOR 1 // 0: auxiliary only; no ENGINES folder required
 #endif
+
 #ifndef ENABLE_RCUL
 #define ENABLE_RCUL 1 // 0: no RCUL reception on D4
 #endif
+
 #ifndef ENABLE_RCUL_DEBUG
 #define ENABLE_RCUL_DEBUG 0 // 1: detailed preemption counters in console d
 #endif
+
+#ifndef ENABLE_ALARMS
+#define ENABLE_ALARMS 1 // 0: remove all alarm logic from the build
+#endif
+
+/*
+#define AVR_I2S_SPI_BCLK 10
+#define AVR_I2S_SPI_LRCLK 5
+#define AVR_I2S_SPI_DATA 2
+*/
 #define SD_CS 9
 #define MOTOR_DEFAULT "VAPEUR"
 static AVR_SD_SPI card(SD_CS,8000000UL);
@@ -31,7 +44,6 @@ static bool fragmentedFile=false; // latch until console d; FAT status can be ov
 static bool audioActive=false, consoleMode=false;
 static bool auxPlaying=false, resumeMotor=false;
 static uint8_t auxMask=0, auxPending=0, auxWanted=0;
-
 
 
 // Fixed Pro Micro 5 V / 16 MHz pinout (ATmega32U4).
@@ -65,11 +77,11 @@ static uint8_t auxMask=0, auxPending=0, auxWanted=0;
 #error Invalid volume
 #endif
 
-// EEPROM address 0, format v3: preserves v2 fields, adds an 8-character motor name.
+// EEPROM address 0, format v4: adds the alarm priority mask after the v3 fields.
 enum ModelMode : uint8_t { MODEL_PLANE = 0, MODEL_BOAT = 1 };
 static const uint16_t NV_MAGIC = 0x534D;
-static const uint8_t NV_VERSION = 3;
-static struct {
+static const uint8_t NV_VERSION = 4;
+static struct __attribute__((packed)) {
   uint16_t Magic;
   uint8_t Version;
   struct {
@@ -77,8 +89,37 @@ static struct {
     uint8_t AuxVolume;
     uint8_t model_mode;
     char motor[9];
+    uint8_t AlarmPriority;
   } Config;
 } Nv;
+
+#if ENABLE_ALARMS
+// A0..A3 = PF7..PF4 = masks 8,4,2,1.
+static uint8_t alarmActive=0, alarmPrevious=0;
+static uint8_t alarmPending=0, alarmPlaying=0, alarmFailed=0;
+static inline uint8_t priorityPending() { return alarmPending & Nv.Config.AlarmPriority; }
+static void alarmInit() {
+  DDRF &= 0x0F; PORTF |= 0xF0; // digital inputs with internal pull-ups
+}
+// One bounded port read, two matching samples for debounce. No FAT or ADC.
+static void alarmTick() {
+  const uint8_t raw=uint8_t(~PINF)>>4;
+  if(raw==alarmPrevious && raw!=alarmActive) {
+    alarmFailed &= raw;
+    alarmPending &= ~(alarmActive & ~raw & Nv.Config.AlarmPriority); // cancel released priority repeats
+    alarmPending |= raw & ~alarmActive;
+    alarmActive=raw;
+  }
+  alarmPrevious=raw;
+  if(priorityPending()) {
+    auxPending=0; // discard RC auxiliary requests while priority is waiting
+    if(audioActive && !(alarmPlaying & Nv.Config.AlarmPriority)) {
+      alarmPending |= alarmPlaying; // interrupted normal alarm may retry later
+      I2S_SPI.requestMixedExit();
+    }
+  }
+}
+#endif
 
 static bool motorNameValid(const char *name) {
   for (uint8_t i=0; i<9; ++i) {
@@ -95,16 +136,19 @@ static void nvDefaults() {
   Nv.Config.MotorVolume = MOTOR_VOLUME;
   Nv.Config.AuxVolume = AUX_VOLUME;
   Nv.Config.model_mode = MODEL_PLANE;
+  Nv.Config.AlarmPriority = 0;
   strcpy_P(Nv.Config.motor, PSTR(MOTOR_DEFAULT));
 }
 
 static void nvLoad() {
   EEPROM.get(0, Nv);
-  // Only current EEPROM format v3 is supported; older formats use defaults.
-  if (Nv.Magic != NV_MAGIC || Nv.Version != NV_VERSION ||
+  // Preserve v3 settings; the new priority mask defaults to zero.
+  if (Nv.Magic != NV_MAGIC || (Nv.Version != 3 && Nv.Version != NV_VERSION) ||
       Nv.Config.MotorVolume > 100 || Nv.Config.AuxVolume > 100 ||
       Nv.Config.model_mode > MODEL_BOAT) nvDefaults();
   else if (!motorNameValid(Nv.Config.motor)) strcpy_P(Nv.Config.motor, PSTR(MOTOR_DEFAULT));
+  if (Nv.Version == 3 || Nv.Config.AlarmPriority > 0x0F) Nv.Config.AlarmPriority = 0;
+  Nv.Version = NV_VERSION;
 }
 
 static void nvSave() {
@@ -144,13 +188,27 @@ static void rculTick() {
     }
 #endif
     uint8_t requested = edges & auxMask;
-    if (!consoleMode && requested) {
+    if (!consoleMode && requested
+#if ENABLE_ALARMS
+        && !priorityPending() && !(alarmPlaying & Nv.Config.AlarmPriority)
+#endif
+       ) {
       // A second rising edge on the current auxiliary stops it (no replay).
-      if (auxPlaying && (requested & auxWanted)) {
+      if (auxPlaying && (requested & auxWanted)
+#if ENABLE_ALARMS
+          && !alarmPlaying
+#endif
+         ) {
         requested &= ~auxWanted;
         I2S_SPI.requestMixedExit();
       }
       auxPending |= requested;
+#if ENABLE_ALARMS
+      if(alarmPlaying && requested) { // normal alarm yields to RC auxiliary
+        alarmPending |= alarmPlaying;
+        I2S_SPI.requestMixedExit();
+      }
+#endif
       if (audioActive && !auxPlaying && requested) {
 #if ENABLE_RCUL_DEBUG
         ++auxPreempt;
@@ -179,6 +237,7 @@ static uint8_t volumeScale = 0; // Q6: 0=OFF, 32=half, 64=full/default
 #define AVERAGE(ValueToAverage,LastReceivedValue,AverageLevelInPowerOf2)  ValueToAverage=(((ValueToAverage)*((1<<(AverageLevelInPowerOf2))-1)+(LastReceivedValue))/(1<<(AverageLevelInPowerOf2)))
 
 static uint16_t filteredPulse = 1000;
+static uint16_t boatFilteredQ2 = 1500U * 4U; // raw PWM average, quarter-us units
 static uint16_t motorRequestPulse = 1000;
 static bool rcLedPulseSeen = false;
 static bool rcLedSignal = false;
@@ -201,6 +260,7 @@ static void rcTick() {
   if (age < 125 && ++age == 125) {
     if (ENABLE_MOTOR) I2S_SPI.setRcToneStep(262);
     stage = 0; filteredPulse = motorRequestPulse = 1000;
+    boatFilteredQ2 = 1500U * 4U;
     return;
   }
   switch (stage) {
@@ -213,18 +273,25 @@ static void rcTick() {
       age = 0;
       rcLedPulseSeen = true;
       if (ENABLE_MOTOR) {
-        pulse = modelMotorPulse(pulse);
-        motorRequestPulse = pulse;
+        if (Nv.Config.model_mode == MODEL_PLANE) motorRequestPulse = pulse;
         stage = 2;
       } else stage = 0;
       break;
     case 2:
       if (pulse < 1000) pulse = 1000;
       if (pulse > 2000) pulse = 2000;
+      // BOAT: average the raw PWM before taking its distance from neutral.
+      if (Nv.Config.model_mode == MODEL_BOAT)
+        AVERAGE(boatFilteredQ2, pulse * 4U, AVERAGE_LEVEL);
       stage = 3;
       break;
     case 3:
-      AVERAGE(filteredPulse, pulse, AVERAGE_LEVEL);
+      if (Nv.Config.model_mode == MODEL_BOAT) {
+        filteredPulse = modelMotorPulse((boatFilteredQ2 + 2U) >> 2);
+        motorRequestPulse = filteredPulse;
+      } else {
+        AVERAGE(filteredPulse, pulse, AVERAGE_LEVEL);
+      }
       stage = 4;
       break;
     default: {
@@ -338,6 +405,12 @@ static void motorTick() {
   }
 
 #if ENABLE_MOTOR
+#if ENABLE_ALARMS
+  if(alarmPlaying && !(alarmPlaying & Nv.Config.AlarmPriority) && motorRequestPulse>=MOTOR_START_THRESHOLD_US) {
+    alarmPending |= alarmPlaying;
+    I2S_SPI.requestMixedExit();
+  }
+#endif
   if (!soundEnabled() || auxPlaying) { lowPending = false; return; }
   if (!audioActive) {
     lowPending=false;
@@ -396,6 +469,9 @@ static __attribute__((noinline,noclone)) bool prepareSd(const char *motor) {
 void setup() {
   TWCR = 0; // Keep TWI disabled: D2 is I2S DATA.
   nvLoad();
+#if ENABLE_ALARMS
+  alarmInit();
+#endif
   I2S_SPI.initTimingDebug();
   PORTD |= _BV(PD7); DDRD |= _BV(PD7);
   Serial.begin(SERIAL_BAUDRATE);
@@ -452,23 +528,59 @@ static void listAux() {
   Serial.print(F("[AUX] "));
   scanAux(); Serial.println(); auxListing=false;
 }
+static bool prepareOneShot(const char *path);
 static bool prepareAux() {
   // Lowest numbered pending button first. One playback per rising edge.
   auxWanted=auxPending & uint8_t(-auxPending);
   auxPending &= ~auxWanted; auxName[0]=0;
   if(!fat.list("/AUXILIAR",auxEntry) || !auxName[0]) return false;
   char path[23]; strcpy_P(path,PSTR("/AUXILIAR/")); strcpy(path+10,auxName);
+  return prepareOneShot(path);
+}
+static bool prepareOneShot(const char *path) {
   AVR_FatLite::File f; AVR_FatLite::Wav w;
   if(!fat.open(path,f) || !fat.wavIma8k(f,w)) return false;
   if(stream.prepare(fat,f,w,card,AVR_SD_Stream::AUX)) return true;
   if(stream.error()==AVR_SD_Stream::FRAGMENTED) fragmentedFile=true;
   return false;
 }
+#if ENABLE_ALARMS
+// Priority always wins. Normal alarms wait for both motor and RC auxiliaries.
+static uint8_t alarmChoice() {
+  uint8_t mask=priorityPending();
+  if(!mask && !auxPending && (!ENABLE_MOTOR || motorRequestPulse<MOTOR_START_THRESHOLD_US)) mask=alarmPending;
+  for(uint8_t bit=8;bit;bit>>=1) if(mask&bit) return bit;
+  return 0;
+}
+// Refill only when the priority queue is empty, so all held alarms get a turn.
+static void alarmRefill() {
+  if(!priorityPending()) alarmPending |= alarmActive & Nv.Config.AlarmPriority & ~alarmFailed;
+}
+static bool prepareAlarm(uint8_t bit) {
+  char path[15]; strcpy_P(path,PSTR("/ALARMS/A0.WAV"));
+  while(bit!=8) { ++path[9]; bit<<=1; }
+  return prepareOneShot(path);
+}
+#endif
 static void startPlayback() {
   if (!sdReady || sdFault) return;
+#if ENABLE_ALARMS
+  alarmPlaying=alarmChoice();
+  alarmPending &= ~alarmPlaying;
+  if(alarmPlaying & Nv.Config.AlarmPriority) auxPending=0;
+  const bool auxiliary=alarmPlaying || auxPending;
+#else
   const bool auxiliary=auxPending!=0;
+#endif
   if (!ENABLE_MOTOR && !auxiliary) return;
-  if(auxiliary && !prepareAux()) {
+  if(auxiliary && !(
+#if ENABLE_ALARMS
+       alarmPlaying ? prepareAlarm(alarmPlaying) :
+#endif
+       prepareAux())) {
+#if ENABLE_ALARMS
+    alarmFailed |= alarmPlaying; alarmPlaying=0;
+#endif
     sdReady=prepareSd(Nv.Config.motor); return;
   }
   auxPlaying=auxiliary;
@@ -484,10 +596,20 @@ static void startPlayback() {
     I2S_SPI.end();
     stream.stop();
     if(stream.error()!=AVR_SD_Stream::OK) sdFault=true;
-    if(ENABLE_MOTOR && !auxiliary && auxPending && soundEnabled() && motorRequestPulse>=MOTOR_START_THRESHOLD_US) resumeMotor=true;
+    if(ENABLE_MOTOR && !auxiliary && (auxPending
+#if ENABLE_ALARMS
+        || priorityPending()
+#endif
+       ) && soundEnabled() && motorRequestPulse>=MOTOR_START_THRESHOLD_US) resumeMotor=true;
     audioActive=false; motorState=MOTOR_OFF;
     I2S_SPI.resumeUSBAsync();
   }
+#if ENABLE_ALARMS
+  // Repeat a priority alarm while its contact remains grounded; no replay on
+  // file/stream failure. Releasing it allows the current clip to finish.
+  if(sdFault) { alarmFailed |= alarmPlaying; alarmPending &= ~alarmPlaying; }
+  alarmPlaying=0;
+#endif
   if(auxiliary) { sdReady=prepareSd(Nv.Config.motor); sdFault=!sdReady; }
   auxPlaying=false;
   if(!soundEnabled() || motorRequestPulse<MOTOR_START_THRESHOLD_US) resumeMotor=false;
@@ -503,6 +625,9 @@ static __attribute__((noinline,noclone)) void audioTick() {
 #if ENABLE_RC_VOLUME
   else if (slot==5) volumeReadTick();
   else if (slot==7) volumeApplyTick();
+#endif
+#if ENABLE_ALARMS
+  else if (slot==15) alarmTick(); // replace one RCUL slot, not extra audio work
 #endif
   else rculTick();
   slot=(slot+1)&15;
@@ -528,6 +653,19 @@ void loop() {
   }
   audioTick();
   if (!audioActive && sdFault && (!ENABLE_MOTOR || motorRequestPulse<MOTOR_START_THRESHOLD_US)) { sdFault=false; motorState=MOTOR_OFF; }
-  if (!audioActive && !soundEnabled()) auxPending=0;
-  if (!audioActive && sdReady && !sdFault && soundEnabled() && (auxPending || (ENABLE_MOTOR && motorState==MOTOR_STA))) startPlayback();
+  if (!audioActive && !soundEnabled()) {
+    auxPending=0;
+#if ENABLE_ALARMS
+    alarmPending=0;
+#endif
+  }
+#if ENABLE_ALARMS
+  // A priority contact already low when master sound is re-enabled is valid.
+  if(!audioActive && soundEnabled()) alarmRefill();
+#endif
+  if (!audioActive && sdReady && !sdFault && soundEnabled() && (auxPending || (ENABLE_MOTOR && motorState==MOTOR_STA)
+#if ENABLE_ALARMS
+      || alarmChoice()
+#endif
+      )) startPlayback();
 }
